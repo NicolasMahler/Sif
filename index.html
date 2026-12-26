@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sif</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#c9182f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Sif">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffd3dc,#2b0812);--sheet:light-dark(#fff8f8,#42101d);--ink:light-dark(#3a0714,#ffe6ea);--soft:light-dark(#7d3a4a,#e0a3b1);--line:light-dark(#f0b6c2,#6a2636);--red:light-dark(#c9182f,#a81228);--link:light-dark(#b01128,#ff9dab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;overflow:hidden}
+.in{max-width:1160px;margin:auto;padding-inline:max(5vw,16px)}
+header .in{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:160px}
+header .in>div{padding-block:26px;flex:1}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
+header p{margin:8px 0 0}
+header svg{width:clamp(120px,30vw,280px);flex:none;align-self:end;display:block}
+h2{font-size:21px;font-weight:800;line-height:1.2;margin:0 0 10px}
+main{display:grid;gap:28px;padding-block:24px 60px}
+@media(min-width:860px){main{grid-template-columns:340px minmax(0,1fr);gap:44px}}
+aside{display:grid;gap:26px;align-content:start}
+@media(max-width:859px){aside{display:contents}#backup{order:9}}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--sheet);font-weight:600;cursor:pointer}
+button.go{background:var(--red);color:#fff}
+button.txt{background:none;padding:8px 4px;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;background:var(--sheet);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px}
+textarea{resize:vertical;display:block}
+label{display:block;font-weight:600;font-size:15px}
+label>*{margin-top:4px;font-weight:400}
+form{display:grid;gap:10px;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dates{display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:8px}
+.soon div{display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1.5px solid var(--line)}
+.soon b{font-size:30px;font-weight:800;line-height:1;min-width:62px}
+.soon b small{display:block;font-size:13px;font-weight:600}
+.soon span{overflow-wrap:anywhere}.soon span small,li small{display:block;color:var(--soft);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 24px}
+.tabs button{padding:6px 14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+section.cat{margin-bottom:26px}
+ul{list-style:none;margin:0;padding:0;background:var(--sheet);border-radius:14px;overflow:hidden}
+li{display:flex;align-items:center}
+li+li{border-top:1px solid var(--line)}
+li .note{flex:1;text-align:left;background:none;font-weight:400;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0}
+li .tick{flex:none;font-size:14px;margin-right:8px;background:none;color:var(--link);padding:8px}
+li.done .note>span{text-decoration:line-through;color:var(--soft)}
+.panel{background:var(--sheet);border-radius:16px;padding:22px;margin-bottom:28px}
+.panel p{margin:0 0 14px;max-width:62ch}
+.panel textarea,.panel select,dialog textarea,dialog input,dialog select{background:var(--bg)}
+.rev{display:grid;grid-template-columns:minmax(0,1fr) 170px 44px;gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.rev button{padding:0;background:none;font-size:22px}
+@media(max-width:560px){.rev{grid-template-columns:minmax(0,1fr) 44px}.rev textarea{grid-column:1/-1}}
+.warn{font-weight:600}
+dialog{border:0;border-radius:18px;background:var(--sheet);color:var(--ink);width:min(480px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:#2b0812aa}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:9}
+#toast button{background:none;text-decoration:underline;padding:4px}
+</style></head><body>
+<header><div class="in"><div><h1 id="title">Sif</h1><p id="count"></p></div>
+<svg viewBox="0 0 280 150" aria-hidden="true"><defs><g id="tu"><path d="M0 0C4 40-2 80 0 130" stroke="#5fa052" stroke-width="7" fill="none"/><path d="M0 105C-34 88-38 50-34 34-14 50-2 72 0 105Z" fill="#7bbb62"/><path d="M0 112C28 96 36 66 32 50 14 64 2 84 0 112Z" fill="#4b8944"/><path d="M-27-42C-32-6-18 8 0 8S32-6 27-42L13-24 0-50-13-24Z" fill="var(--a)"/><path d="M0-50 13-24 27-42C32-6 18 8 0 8 12-8 12-30 0-50Z" fill="var(--b)"/></g></defs>
+<use href="#tu" x="42" y="72" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="238" y="80" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="106" y="54" style="--a:#ffd766;--b:#f5b93a"/><use href="#tu" x="174" y="62" style="--a:#fff1f3;--b:#ffd0da"/></svg></div></header>
+<main class="in">
+<aside>
+<form id="add"><h2>Add a note</h2>
+<textarea id="a-text" rows="3" aria-label="Note" placeholder="Something worth remembering"></textarea>
+<label>Category<select id="a-cat"></select></label>
+<div id="a-date" class="dates" hidden></div>
+<button class="go">Save note</button></form>
+<div class="soon" id="soon" hidden><h2>Coming up</h2><div id="soonlist" style="display:block;padding:0;border:0"></div></div>
+<div id="backup"><h2>Backup</h2><p id="bk" style="margin:0 0 10px"></p>
+<div class="row"><button id="exp">Export</button><button id="imp">Import</button><button id="copy">Copy backup</button></div>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden aria-label="Backup file">
+<p style="margin:10px 0 0;font-size:14px;color:var(--soft)">Notes are kept only in this browser. Clearing its data erases them. Backup files aren't locked, so store them somewhere private.</p>
+<div class="row"><button class="txt" id="name">Change title</button><button class="txt" id="wipe">Erase everything</button></div></div>
+</aside>
+<div>
+<p id="bad" class="panel warn" role="alert" hidden></p>
+<div class="panel" id="paste" hidden><h2>Bring in your notes</h2>
+<p>Paste your old notes, or the text of a backup. Each line becomes one note, with a suggested category you can change before saving.</p>
+<textarea id="p-text" rows="8" aria-label="Notes to bring in"></textarea>
+<div class="row" style="margin-top:12px"><button class="go" id="p-go">Sort these</button><button id="p-file">Choose a file</button><button class="txt" id="p-x">Close</button></div></div>
+<div class="panel" id="review" hidden><h2>Check before saving</h2><p>Fix any wording or category. For important dates, you can add the day by tapping the note after saving.</p><div id="rows"></div>
+<div class="row" style="margin-top:12px"><button class="go" id="r-go"></button><button class="txt" id="r-x">Go back</button></div></div>
+<div id="browse"><input id="q" type="search" placeholder="Search notes" aria-label="Search notes"><div class="tabs" id="tabs"></div><div id="list"></div></div>
+</div></main>
+<dialog id="ed" aria-label="Edit note"><form id="e-form"><h2>Edit note</h2><textarea id="e-text" rows="5" aria-label="Note"></textarea><label>Category<select id="e-cat"></select></label><div id="e-date" class="dates"></div>
+<div class="row"><button class="go">Save</button><button type="button" id="e-x">Cancel</button><button type="button" class="txt" id="e-del">Delete</button></div></form></dialog>
+<dialog id="nm" aria-label="Change title"><form id="n-form"><label>Title<input id="n-text" maxlength="60"></label><div class="row"><button class="go">Save</button><button type="button" id="n-x">Cancel</button></div></form></dialog>
+<dialog id="er" aria-label="Erase everything"><h2>Erase every note?</h2><p>This removes them from this browser. Only an exported backup can bring them back.</p><div class="row"><button class="go" id="er-go">Erase everything</button><button id="er-x">Cancel</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>{
+const $=i=>document.getElementById(i),KEY='sif-v1';
+const C=[['likes','Likes'],['dislikes','Dislikes'],['food','Food and drink'],['gifts','Gift ideas','Given'],['plans','Date ideas','Done'],['dates','Important dates'],['sizes','Sizes'],['people','Family and friends'],['said','Said or mentioned'],['other','Everything else']];
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const int=(v,a,b)=>{v=Number(v);return Number.isInteger(v)&&v>=a&&v<=b?v:null};
+const blank=()=>({v:1,title:'Sif',exported:0,changed:0,notes:[]});
+const cleanNote=n=>n&&typeof n.text==='string'&&n.text.trim()?{id:/^[a-z0-9]{6,40}$/.test(n.id)?n.id:uid(),cat:C.some(c=>c[0]===n.cat)?n.cat:'other',text:n.text.trim(),m:int(n.m,1,12),d:int(n.d,1,31),y:int(n.y,1900,2200),done:!!n.done,at:Number(n.at)||Date.now()}:null;
+const clean=o=>({v:1,title:typeof o.title==='string'&&o.title.trim()&&o.title!=='Little things'?o.title.slice(0,60):'Sif',exported:Number(o.exported)||0,changed:Number(o.changed)||0,notes:o.notes.map(cleanNote).filter(Boolean)});
+let db=blank(),tab='all',editing=null,review=[],locked=false,timer,dl=null;
+const bad=t=>{$('bad').textContent=t;$('bad').hidden=!t};
+function load(){let raw;
+ try{raw=localStorage.getItem(KEY)}catch{locked=true;bad("This browser is blocking storage, so notes can't be saved here. Private browsing can cause this. Try a normal window.");return}
+ if(!raw){db=blank();return}
+ try{db=clean(JSON.parse(raw))}catch{locked=true;bad("Your saved notes couldn't be read. Nothing has been overwritten. Import a backup to replace them.")}}
+// Re-reads storage first, so a second open tab is never overwritten with old notes.
+function change(fn,force){if(locked&&!force){toast("Not saved. See the message above your notes.");return false}
+ if(!force){load();if(locked){draw();return false}}
+ const next=structuredClone(db);fn(next);next.changed=Date.now();
+ try{localStorage.setItem(KEY,JSON.stringify(next))}catch{toast("Not saved. This browser's storage is full or blocked.");return false}
+ db=next;locked=false;bad('');draw();return true}
+function toast(t,undo){clearTimeout(timer);$('toast').textContent=t;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{$('toast').hidden=true;undo()};$('toast').append(b)}$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,undo?8000:4500)}
+const opts=C.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+for(const p of['a','e']){$(p+'-cat').innerHTML=opts;$(p+'-date').innerHTML=`<label>Month<select id="${p}-m"><option value="">None</option>${M.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></label><label>Day<input id="${p}-d" type="number" inputmode="numeric" min="1" max="31"></label><label>Year<input id="${p}-y" type="number" inputmode="numeric" min="1900" max="2200" placeholder="Optional"></label>`;
+ $(p+'-cat').onchange=()=>showDate(p)}
+const showDate=p=>$(p+'-date').hidden=$(p+'-cat').value!=='dates';
+function read(p){const text=$(p+'-text').value.trim(),cat=$(p+'-cat').value;if(!text){toast('Write something first.');return null}
+ const r={text,cat,m:null,d:null,y:null};
+ if(cat==='dates'){r.m=int($(p+'-m').value||NaN,1,12);r.d=int($(p+'-d').value||NaN,1,31);r.y=int($(p+'-y').value||NaN,1900,2200);
+  if(!r.m!==!r.d){toast('Add both a month and a day, or leave both empty.');return null}
+  if(r.m&&r.d>new Date(2024,r.m,0).getDate()){toast(M[r.m-1]+" doesn't have that many days.");return null}}
+ return r}
+function next(n){const t=new Date(),a=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+ const on=y=>new Date(y,n.m-1,Math.min(n.d,new Date(y,n.m,0).getDate()));
+ let w=on(a.getFullYear());if(w<a)w=on(a.getFullYear()+1);return{days:Math.round((w-a)/864e5),yr:w.getFullYear()}}
+const when=n=>n.m?`${M[n.m-1]} ${n.d}${n.y?', '+n.y:''}`:'';
+function draw(){
+ $('title').textContent=db.title;document.title=db.title;
+ const N=db.notes,q=$('q').value.trim().toLowerCase();
+ $('count').textContent=N.length?`${N.length} ${N.length===1?'note':'notes'}, saved in this browser`:'A private place to remember what matters';
+ $('bk').textContent=!N.length?'Have a backup? Import it here.':!db.exported?"You haven't exported a backup yet.":(db.changed>db.exported?'Changes since your last export on ':'Up to date. Last export: ')+new Date(db.exported).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'.';
+ $('bk').className=N.length&&db.changed>db.exported?'warn':'';
+ const s=N.filter(n=>n.cat==='dates'&&n.m&&n.d).map(n=>({n,...next(n)})).sort((a,b)=>a.days-b.days).slice(0,4);
+ $('soon').hidden=!s.length;
+ $('soonlist').innerHTML=s.map(({n,days,yr})=>`<div><b>${days||'Today'}${days?`<small>${days===1?'day':'days'}</small>`:''}</b><span>${esc(n.text)}<small>${M[n.m-1]} ${n.d}${n.y&&yr>n.y?`, ${yr-n.y} ${yr-n.y===1?'year':'years'}`:''}</small></span></div>`).join('');
+ if(tab!=='all'&&!N.some(n=>n.cat===tab))tab='all';
+ $('tabs').innerHTML=N.length?[['all','All'],...C.filter(c=>N.some(n=>n.cat===c[0]))].map(c=>`<button data-tab="${c[0]}" aria-pressed="${c[0]===tab}">${c[1]}</button>`).join(''):'';
+ const hit=N.filter(n=>(tab==='all'||n.cat===tab)&&(!q||(n.text+' '+when(n)).toLowerCase().includes(q)));
+ $('list').innerHTML=C.map(c=>{const r=hit.filter(n=>n.cat===c[0]).sort((a,b)=>a.done-b.done||b.at-a.at);
+  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
+ panels()}
+let pasting=false;
+function panels(){const e=!db.notes.length;$('review').hidden=!review.length;$('paste').hidden=!!review.length||!(pasting||e);$('p-x').hidden=e;$('browse').hidden=!!review.length||e}
+function guess(t){const s=t.toLowerCase(),has=r=>r.test(s);
+ if(has(/birthday|anniversary|\bbday\b/))return'dates';
+ if(has(/\b(size|sizes|ring size|shoe|shoes|bra|waist|inseam)\b.*\b(\d+|xs|s|m|l|xl|small|medium|large)\b/))return'sizes';
+ if(has(/\bgifts?\b|\bpresents?\b|wish ?list|\bwants? (a|an|the|new)\b/))return'gifts';
+ if(has(/allerg|dislike|\bhates?\b|can't stand|doesn.?t like|don.?t like|not a fan|pet peeve/))return'dislikes';
+ if(has(/date idea|date night|\bwants? to (go|try|visit|see)\b|\btake (her|him|them) to\b/))return'plans';
+ if(has(/coffee|\btea\b|food|restaurant|\beats?\b|drink|wine|pizza|sushi|chocolate|dessert|snack|ice cream|\border\b/))return'food';
+ if(has(/\b(mom|mum|mother|dad|father|sister|brother|aunt|uncle|cousin|grandma|grandpa|niece|nephew|best friend|parents|friend|roommate)\b/))return'people';
+ if(has(/\b(said|told me|mentioned|says)\b/))return'said';
+ if(has(/\b(likes?|loves?|favou?rite|enjoys?|into)\b/))return'likes';return'other'}
+function findDate(t){const m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?/i),r=m||t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?/i);if(!r)return{};
+ const mo=M.findIndex(x=>x.toLowerCase().startsWith((m?r[1]:r[2]).toLowerCase()))+1,d=+(m?r[2]:r[1]);return d>0&&d<=new Date(2024,mo,0).getDate()?{m:mo,d,y:int(r[3]||NaN,1900,2200)}:{}}
+// A line such as "Gifts:" sets the category for the lines under it, until a blank line.
+const heads=[[/^dislikes?$|^hates$/,'dislikes'],[/^likes?$|^loves$|^favou?rites?$/,'likes'],[/^gifts?( ideas)?$|^presents?$|^wish ?list$/,'gifts'],[/^date ideas?$|^things to do$|^places to go$/,'plans'],[/^(important )?dates$|^birthdays$/,'dates'],[/^sizes?$/,'sizes'],[/^food( (and|&) drinks?)?$|^restaurants$/,'food'],[/^family( (and|&) friends)?$|^friends$/,'people']];
+function sortText(t){let h=null;const out=[];for(const l of t.split(/\r?\n/)){const s=l.replace(/^\s*(?:[-*•◦▪–]|\d+[.)]|\[[ x]?\])\s+/i,'').trim();if(!s){h=null;continue}
+ const k=s.toLowerCase().replace(/^#+\s*/,'').replace(/:$/,'').trim(),f=heads.find(x=>x[0].test(k));if(f){h=f[1];continue}
+ const cat=h||guess(s);out.push({text:s,cat,...(cat==='dates'?findDate(s):{})})}return out}
+function take(t){t=t.replace(/^\uFEFF/,'').trim();if(!t){toast('Nothing to bring in yet.');return}
+ let o=null;try{o=JSON.parse(t)}catch{if(/^\{\s*"/.test(t)){toast('That backup is incomplete or damaged. Nothing was changed.');return}}
+ if(o&&typeof o==='object'){if(!Array.isArray(o.notes)){toast("That isn't a backup from this app. Nothing was changed.");return}
+  const inb=clean(o);let add=0,up=0;if(!inb.notes.length){toast('That backup has no notes in it.');return}
+  if(change(x=>{const by=new Map(x.notes.map(n=>[n.id,n]));for(const n of inb.notes){const c=by.get(n.id);if(!c)add++;else if(n.at>c.at)up++;else continue;by.set(n.id,n)}x.notes=[...by.values()];if(x.title==='Sif')x.title=inb.title},locked)){$('p-text').value='';pasting=false;panels();toast(`Import finished: ${add} added, ${up} updated.`)}return}
+ const r=sortText(t);if(!r.length){toast('Only headings found, no notes.');return}review=r;drawReview();panels();keep();$('review').scrollIntoView()}
+const rlabel=()=>$('r-go').textContent=`Save ${review.length} ${review.length===1?'note':'notes'}`;
+function drawReview(){$('rows').innerHTML=review.map((r,i)=>`<div class="rev"><textarea data-i="${i}" rows="${Math.min(4,Math.ceil(r.text.length/48)||1)}" aria-label="Note ${i+1}">${esc(r.text)}</textarea><select data-i="${i}" aria-label="Category for note ${i+1}">${opts.replace(`"${r.cat}"`,`"${r.cat}" selected`)}</select><button data-i="${i}" aria-label="Leave out note ${i+1}">×</button></div>`).join('');rlabel()}
+$('rows').oninput=e=>{const r=review[e.target.dataset.i];if(!r)return;if(e.target.tagName==='SELECT'){r.cat=e.target.value;if(r.cat==='dates'&&!r.m)Object.assign(r,findDate(r.text))}else r.text=e.target.value;keep()};
+$('rows').onclick=e=>{const b=e.target.closest('button');if(b){review.splice(b.dataset.i,1);drawReview();panels();keep()}};
+$('r-go').onclick=()=>{const a=review.map(r=>cleanNote({...r,...(r.cat==='dates'?{}:{m:null,d:null,y:null}),id:uid()})).filter(Boolean);if(change(x=>x.notes.push(...a))){review=[];pasting=false;$('p-text').value='';panels();keep();toast(`${a.length} ${a.length===1?'note':'notes'} saved.`)}};
+$('r-x').onclick=()=>{review=[];pasting=true;panels();keep()};
+$('p-go').onclick=()=>take($('p-text').value);
+$('p-file').onclick=()=>$('file').click();
+$('p-x').onclick=()=>{pasting=false;panels()};
+$('imp').onclick=()=>{review=[];pasting=true;panels();$('paste').scrollIntoView({block:'center'});$('p-text').focus({preventScroll:true})};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{take(await f.text())}catch{toast("That file couldn't be read.")}};
+$('add').onsubmit=e=>{e.preventDefault();const r=read('a');if(r&&change(x=>x.notes.push({id:uid(),done:false,at:Date.now(),...r}))){for(const i of['text','m','d','y'])$('a-'+i).value='';keep();toast('Saved.')}};
+$('q').oninput=draw;
+$('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){tab=t;if(t!=='all'){$('a-cat').value=t;showDate('a')}draw();$('tabs').querySelector(`[data-tab="${t}"]`).focus()}};
+function openEdit(id){const n=db.notes.find(x=>x.id===id);if(!n)return;editing=id;for(const k of['text','cat','m','d','y'])$('e-'+k).value=n[k]??'';showDate('e');$('ed').showModal()}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tick)change(x=>{const n=x.notes.find(n=>n.id===b.dataset.tick);if(n){n.done=!n.done;n.at=Date.now()}});else openEdit(b.dataset.id)};
+$('e-form').onsubmit=e=>{e.preventDefault();const r=read('e');if(r&&change(x=>{const n=x.notes.find(n=>n.id===editing);if(n)Object.assign(n,r,{at:Date.now()});else x.notes.push({id:editing,done:false,at:Date.now(),...r})})){$('ed').close();toast('Saved.')}};
+$('e-del').onclick=()=>{const n=db.notes.find(x=>x.id===editing);if(n&&change(x=>x.notes=x.notes.filter(k=>k.id!==n.id)))toast('Note deleted.',()=>change(x=>{if(!x.notes.some(k=>k.id===n.id))x.notes.push(n)}));$('ed').close()};
+$('ed').onclose=()=>{editing=null;keep()};
+$('name').onclick=()=>{$('n-text').value=db.title;$('nm').showModal()};
+$('n-form').onsubmit=e=>{e.preventDefault();if(change(x=>x.title=$('n-text').value.trim()||'Sif'))$('nm').close()};
+$('wipe').onclick=()=>$('er').showModal();
+$('er-go').onclick=()=>{try{localStorage.removeItem(KEY);db=blank();locked=false;bad('');draw();toast('Everything erased.')}catch{toast("Couldn't erase.")}$('er').close()};
+for(const[a,b]of[['e-x','ed'],['n-x','nm'],['er-x','er']])$(a).onclick=()=>$(b).close();
+const backup=()=>JSON.stringify({...db,exported:0},null,1);
+$('exp').onclick=async()=>{if(locked||!db.notes.length)return toast('There are no notes to export.');
+ if(!dl)return toast("Saving files isn't available here. Use Copy backup instead.");
+ const t=new Date(),stamp=Date.now(),day=[t.getFullYear(),t.getMonth()+1,t.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+ try{await dl.save({filename:`sif-backup-${day}.json`,data:backup()})}catch{return toast('The backup was not saved. You can try again or use Copy backup.')}
+ try{load();if(!locked){db.exported=stamp;localStorage.setItem(KEY,JSON.stringify(db))}}catch{}draw();toast('Backup exported.')};
+$('copy').onclick=async()=>{if(locked||!db.notes.length)return toast('There are no notes to copy.');try{await navigator.clipboard.writeText(backup());toast('Copied. Paste it somewhere private; Import accepts it later.')}catch{toast("Copying was blocked by the browser.")}};
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null){locked=false;bad('');load();draw()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+// Keeps unsaved typing when the page itself is updated.
+const F=['a-text','a-cat','a-m','a-d','a-y','p-text','e-text','e-cat','e-m','e-d','e-y'],hot=window.claude?.hot;
+const keep=()=>{try{hot?.snapshot?.(()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing}))}catch{}};
+addEventListener('input',keep);
+load();draw();showDate('a');
+const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];showDate('a');showDate('e');if(review.length)drawReview();panels()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+dl={async save({filename,data}){const f=new File([data],filename,{type:'application/json'});
+ if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch{}
+}</script></body></html>
