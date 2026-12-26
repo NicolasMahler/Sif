@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Sif">
 <style>
 @font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#ffd3dc,#2b0812);--sheet:light-dark(#fff8f8,#42101d);--ink:light-dark(#3a0714,#ffe6ea);--soft:light-dark(#7d3a4a,#e0a3b1);--line:light-dark(#f0b6c2,#6a2636);--red:light-dark(#c9182f,#a81228);--link:light-dark(#b01128,#ff9dab)}
+:root{color-scheme:light dark;--bg:light-dark(#ffd3dc,#2b0812);--sheet:light-dark(#fff8f8,#42101d);--ink:light-dark(#3a0714,#ffe6ea);--soft:light-dark(#7d3a4a,#e0a3b1);--line:light-dark(#f0b6c2,#6a2636);--red:light-dark(#c9182f,#a81228);--link:light-dark(#a81558,#ff9cc6);--pink:#ff8fbd;--onpink:#3a0714}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -15,7 +15,7 @@
 html{background:var(--red)}
 .page{background:var(--bg);flex:1}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--red);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--red);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
+header{border-bottom:5px solid var(--pink);background:var(--red);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
 .in{max-width:1160px;margin:auto;padding-inline:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
 header .in{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:140px}
 header .in>div{padding-block:32px 26px;flex:1} /* 32px: iOS 27 fades the strip under the status bar */
@@ -28,7 +28,7 @@ aside{display:grid;gap:26px;align-content:start}
 @media(max-width:859px){aside{display:contents}#backup{order:9}}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--sheet);font-weight:600;cursor:pointer}
-button.go{background:var(--red);color:#fff}
+button.go{background:var(--pink);color:var(--onpink)}
 button.txt{background:none;padding:8px 4px;color:var(--link);text-decoration:underline;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;background:var(--sheet);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -40,20 +40,20 @@ form{display:grid;gap:10px;margin:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .dd{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-weight:400;border:1.5px solid var(--line);padding:9px 12px}
 .dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dd svg{flex:none;width:12px;transition:transform .15s}.dd[aria-expanded=true]{border-color:var(--link)}.dd[aria-expanded=true] svg{transform:rotate(180deg)}
+.dd svg{color:var(--link);flex:none;width:12px;transition:transform .15s}.dd[aria-expanded=true]{border-color:var(--link)}.dd[aria-expanded=true] svg{transform:rotate(180deg)}
 .dd-back{position:fixed;inset:0;z-index:19}
 .dd-card{position:fixed;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:var(--sheet);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px #2b081266;padding:4px}
 .dd-card button{display:block;width:100%;text-align:left;font-weight:400;background:none;padding:8px 12px}
-.dd-card button[aria-selected=true]{background:var(--red);color:#fff;font-weight:600}
+.dd-card button[aria-selected=true]{background:var(--pink);color:var(--onpink);font-weight:600}
 @media(prefers-reduced-motion:reduce){.dd svg{transition:none}}
 .dates{display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:8px}
 .soon div{display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1.5px solid var(--line)}
-.soon b{font-size:30px;font-weight:800;line-height:1;min-width:62px}
+.soon b{color:var(--link);font-size:30px;font-weight:800;line-height:1;min-width:62px}
 .soon b small{display:block;font-size:13px;font-weight:600}
 .soon span{overflow-wrap:anywhere}.soon span small,li small{display:block;color:var(--soft);font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 24px}
 .tabs button{padding:6px 14px}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs button[aria-pressed=true]{background:var(--pink);color:var(--onpink)}
 section.cat{margin-bottom:26px}
 ul{list-style:none;margin:0;padding:0;background:var(--sheet);border-radius:14px;overflow:hidden}
 li{display:flex;align-items:center}
