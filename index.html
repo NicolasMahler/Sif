@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sif</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#c9182f">
@@ -12,15 +12,14 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--red);color:#fff;overflow:hidden}
-.in{max-width:1160px;margin:auto;padding-inline:max(5vw,16px)}
-header .in{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:160px}
-header .in>div{padding-block:26px;flex:1}
+header{background:var(--red);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
+.in{max-width:1160px;margin:auto;padding-inline:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+header .in{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:140px}
+header .in>div{padding-block:32px 26px;flex:1} /* 32px: iOS 27 fades the strip under the status bar */
 h1{font-size:clamp(32px,6vw,50px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}
-header p{margin:8px 0 0}
 header svg{width:clamp(120px,30vw,280px);flex:none;align-self:end;display:block}
 h2{font-size:21px;font-weight:800;line-height:1.2;margin:0 0 10px}
-main{display:grid;gap:28px;padding-block:24px 60px}
+main{display:grid;gap:28px;padding-block:24px calc(60px + env(safe-area-inset-bottom))}
 @media(min-width:860px){main{grid-template-columns:340px minmax(0,1fr);gap:44px}}
 aside{display:grid;gap:26px;align-content:start}
 @media(max-width:859px){aside{display:contents}#backup{order:9}}
@@ -59,10 +58,10 @@ li.done .note>span{text-decoration:line-through;color:var(--soft)}
 .warn{font-weight:600}
 dialog{border:0;border-radius:18px;background:var(--sheet);color:var(--ink);width:min(480px,calc(100vw - 32px));padding:22px}
 dialog::backdrop{background:#2b0812aa}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:9}
 #toast button{background:none;text-decoration:underline;padding:4px}
 </style></head><body>
-<header><div class="in"><div><h1 id="title">Sif</h1><p id="count"></p></div>
+<header><div class="in"><div><h1 id="title">Sif</h1></div>
 <svg viewBox="0 0 280 150" aria-hidden="true"><defs><g id="tu"><path d="M0 0C4 40-2 80 0 130" stroke="#5fa052" stroke-width="7" fill="none"/><path d="M0 105C-34 88-38 50-34 34-14 50-2 72 0 105Z" fill="#7bbb62"/><path d="M0 112C28 96 36 66 32 50 14 64 2 84 0 112Z" fill="#4b8944"/><path d="M-27-42C-32-6-18 8 0 8S32-6 27-42L13-24 0-50-13-24Z" fill="var(--a)"/><path d="M0-50 13-24 27-42C32-6 18 8 0 8 12-8 12-30 0-50Z" fill="var(--b)"/></g></defs>
 <use href="#tu" x="42" y="72" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="238" y="80" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="106" y="54" style="--a:#ffd766;--b:#f5b93a"/><use href="#tu" x="174" y="62" style="--a:#fff1f3;--b:#ffd0da"/></svg></div></header>
 <main class="in">
@@ -134,7 +133,6 @@ const when=n=>n.m?`${M[n.m-1]} ${n.d}${n.y?', '+n.y:''}`:'';
 function draw(){
  $('title').textContent=db.title;document.title=db.title;
  const N=db.notes,q=$('q').value.trim().toLowerCase();
- $('count').textContent=N.length?`${N.length} ${N.length===1?'note':'notes'}, saved in this browser`:'A private place to remember what matters';
  $('bk').textContent=!N.length?'Have a backup? Import it here.':!db.exported?"You haven't exported a backup yet.":(db.changed>db.exported?'Changes since your last export on ':'Up to date. Last export: ')+new Date(db.exported).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'.';
  $('bk').className=N.length&&db.changed>db.exported?'warn':'';
  const s=N.filter(n=>n.cat==='dates'&&n.m&&n.d).map(n=>({n,...next(n)})).sort((a,b)=>a.days-b.days).slice(0,4);
