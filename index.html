@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sif</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#c9182f">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#c9182f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#a81228" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Sif">
 <style>
@@ -11,7 +11,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+/* iOS paints the status bar strip with the page background, so that is the header red; .page holds the real one. */
+html{background:var(--red)}
+.page{background:var(--bg);flex:1}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--red);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 header{background:var(--red);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
 .in{max-width:1160px;margin:auto;padding-inline:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
 header .in{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:140px}
@@ -32,8 +35,17 @@ input,select,textarea{width:100%;min-height:44px;background:var(--sheet);border:
 textarea{resize:vertical;display:block}
 label{display:block;font-weight:600;font-size:15px}
 label>*{margin-top:4px;font-weight:400}
+input,select,textarea,.dd{font-size:16px} /* under 16px, iOS zooms in on focus */
 form{display:grid;gap:10px;margin:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dd{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-weight:400;border:1.5px solid var(--line);padding:9px 12px}
+.dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd svg{flex:none;width:12px;transition:transform .15s}.dd[aria-expanded=true]{border-color:var(--link)}.dd[aria-expanded=true] svg{transform:rotate(180deg)}
+.dd-back{position:fixed;inset:0;z-index:19}
+.dd-card{position:fixed;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:var(--sheet);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px #2b081266;padding:4px}
+.dd-card button{display:block;width:100%;text-align:left;font-weight:400;background:none;padding:8px 12px}
+.dd-card button[aria-selected=true]{background:var(--red);color:#fff;font-weight:600}
+@media(prefers-reduced-motion:reduce){.dd svg{transition:none}}
 .dates{display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:8px}
 .soon div{display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1.5px solid var(--line)}
 .soon b{font-size:30px;font-weight:800;line-height:1;min-width:62px}
@@ -51,9 +63,9 @@ li .tick{flex:none;font-size:14px;margin-right:8px;background:none;color:var(--l
 li.done .note>span{text-decoration:line-through;color:var(--soft)}
 .panel{background:var(--sheet);border-radius:16px;padding:22px;margin-bottom:28px}
 .panel p{margin:0 0 14px;max-width:62ch}
-.panel textarea,.panel select,dialog textarea,dialog input,dialog select{background:var(--bg)}
+.panel textarea,.panel .dd,dialog textarea,dialog input,dialog .dd{background:var(--bg)}
 .rev{display:grid;grid-template-columns:minmax(0,1fr) 170px 44px;gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
-.rev button{padding:0;background:none;font-size:22px}
+.rev [data-rm]{padding:0;background:none;font-size:22px}
 @media(max-width:560px){.rev{grid-template-columns:minmax(0,1fr) 44px}.rev textarea{grid-column:1/-1}}
 .warn{font-weight:600}
 dialog{border:0;border-radius:18px;background:var(--sheet);color:var(--ink);width:min(480px,calc(100vw - 32px));padding:22px}
@@ -64,7 +76,7 @@ dialog::backdrop{background:#2b0812aa}
 <header><div class="in"><div><h1 id="title">Sif</h1></div>
 <svg viewBox="0 0 280 150" aria-hidden="true"><defs><g id="tu"><path d="M0 0C4 40-2 80 0 130" stroke="#5fa052" stroke-width="7" fill="none"/><path d="M0 105C-34 88-38 50-34 34-14 50-2 72 0 105Z" fill="#7bbb62"/><path d="M0 112C28 96 36 66 32 50 14 64 2 84 0 112Z" fill="#4b8944"/><path d="M-27-42C-32-6-18 8 0 8S32-6 27-42L13-24 0-50-13-24Z" fill="var(--a)"/><path d="M0-50 13-24 27-42C32-6 18 8 0 8 12-8 12-30 0-50Z" fill="var(--b)"/></g></defs>
 <use href="#tu" x="42" y="72" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="238" y="80" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="106" y="54" style="--a:#ffd766;--b:#f5b93a"/><use href="#tu" x="174" y="62" style="--a:#fff1f3;--b:#ffd0da"/></svg></div></header>
-<main class="in">
+<div class="page"><main class="in">
 <aside>
 <form id="add"><h2>Add a note</h2>
 <textarea id="a-text" rows="3" aria-label="Note" placeholder="Something worth remembering"></textarea>
@@ -87,7 +99,7 @@ dialog::backdrop{background:#2b0812aa}
 <div class="panel" id="review" hidden><h2>Check before saving</h2><p>Fix any wording or category. For important dates, you can add the day by tapping the note after saving.</p><div id="rows"></div>
 <div class="row" style="margin-top:12px"><button class="go" id="r-go"></button><button class="txt" id="r-x">Go back</button></div></div>
 <div id="browse"><input id="q" type="search" placeholder="Search notes" aria-label="Search notes"><div class="tabs" id="tabs"></div><div id="list"></div></div>
-</div></main>
+</div></main></div>
 <dialog id="ed" aria-label="Edit note"><form id="e-form"><h2>Edit note</h2><textarea id="e-text" rows="5" aria-label="Note"></textarea><label>Category<select id="e-cat"></select></label><div id="e-date" class="dates"></div>
 <div class="row"><button class="go">Save</button><button type="button" id="e-x">Cancel</button><button type="button" class="txt" id="e-del">Delete</button></div></form></dialog>
 <dialog id="nm" aria-label="Change title"><form id="n-form"><label>Title<input id="n-text" maxlength="60"></label><div class="row"><button class="go">Save</button><button type="button" id="n-x">Cancel</button></div></form></dialog>
@@ -95,11 +107,12 @@ dialog::backdrop{background:#2b0812aa}
 <div id="toast" role="status" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),KEY='sif-v1';
-const C=[['likes','Likes'],['dislikes','Dislikes'],['food','Food and drink'],['gifts','Gift ideas','Given'],['plans','Date ideas','Done'],['dates','Important dates'],['sizes','Sizes'],['people','Family and friends'],['said','Said or mentioned'],['other','Everything else']];
+const C=[['likes','Likes'],['dislikes','Dislikes'],['food','Food and drink'],['gifts','Gift ideas','Given'],['plans','Date ideas','Done'],['dates','Important dates'],['history','History'],['sizes','Sizes'],['people','Family and friends'],['said','Said or mentioned'],['other','Everything else']];
 const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const int=(v,a,b)=>{v=Number(v);return Number.isInteger(v)&&v>=a&&v<=b?v:null};
+const dated=c=>c==='dates'||c==='history';
 const blank=()=>({v:1,title:'Sif',exported:0,changed:0,notes:[]});
 const cleanNote=n=>n&&typeof n.text==='string'&&n.text.trim()?{id:/^[a-z0-9]{6,40}$/.test(n.id)?n.id:uid(),cat:C.some(c=>c[0]===n.cat)?n.cat:'other',text:n.text.trim(),m:int(n.m,1,12),d:int(n.d,1,31),y:int(n.y,1900,2200),done:!!n.done,at:Number(n.at)||Date.now()}:null;
 const clean=o=>({v:1,title:typeof o.title==='string'&&o.title.trim()&&o.title!=='Little things'?o.title.slice(0,60):'Sif',exported:Number(o.exported)||0,changed:Number(o.changed)||0,notes:o.notes.map(cleanNote).filter(Boolean)});
@@ -116,13 +129,35 @@ function change(fn,force){if(locked&&!force){toast("Not saved. See the message a
  try{localStorage.setItem(KEY,JSON.stringify(next))}catch{toast("Not saved. This browser's storage is full or blocked.");return false}
  db=next;locked=false;bad('');draw();return true}
 function toast(t,undo){clearTimeout(timer);$('toast').textContent=t;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{$('toast').hidden=true;undo()};$('toast').append(b)}$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,undo?8000:4500)}
+// Styled dropdown. The hidden <select> still holds the value, so the rest of the code reads and sets it as usual.
+function dropdown(sel){const b=document.createElement('button'),v=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'),name=sel.getAttribute('aria-label')||sel.parentNode.firstChild.textContent;
+ b.type='button';b.className='dd';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');
+ b.innerHTML='<span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ const sync=()=>{const t=sel.selectedOptions[0]?.textContent||'';b.firstChild.textContent=t;b.setAttribute('aria-label',`${name}: ${t}`)};
+ Object.defineProperty(sel,'value',{configurable:true,get(){return v.get.call(sel)},set(x){v.set.call(sel,x);sync()}});
+ sel.hidden=true;sel.after(b);sync();b.onclick=e=>{e.preventDefault();openList(sel,b,name)}}
+function openList(sel,b,name){const host=b.closest('dialog')||document.body,back=document.createElement('div'),card=document.createElement('div');
+ back.className='dd-back';card.className='dd-card';card.setAttribute('role','listbox');card.setAttribute('aria-label',name);
+ for(const o of sel.options){const x=document.createElement('button');x.type='button';x.setAttribute('role','option');x.setAttribute('aria-selected',o.selected);x.textContent=o.textContent;
+  x.onclick=()=>{close();if(sel.value!==o.value){sel.value=o.value;for(const t of['input','change'])sel.dispatchEvent(new Event(t,{bubbles:true}))}};card.append(x)}
+ const place=()=>{const r=b.getBoundingClientRect(),h=innerHeight,dn=h-r.bottom-20,up=r.top-20,below=dn>=Math.min(300,card.scrollHeight)||dn>=up,w=Math.max(r.width,200);
+  Object.assign(card.style,{width:w+'px',left:Math.max(8,Math.min(r.left,innerWidth-w-8))+'px',maxHeight:Math.max(120,Math.min(340,below?dn:up))+'px',top:below?r.bottom+6+'px':'auto',bottom:below?'auto':h-r.top+6+'px'})};
+ const moved=e=>{if(!card.contains(e.target))place()};
+ const close=()=>{removeEventListener('scroll',moved,true);removeEventListener('resize',place);back.remove();card.remove();b.setAttribute('aria-expanded','false');b.focus({preventScroll:true})};
+ back.onclick=close;
+ card.onkeydown=e=>{const a=[...card.children],i=a.indexOf(document.activeElement),to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:a.length-1}[e.key];
+  if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();e.stopPropagation();close()}
+  else if(to!==undefined){e.preventDefault();a[Math.max(0,Math.min(a.length-1,to))].focus()}
+  else if(/^[a-z]$/i.test(e.key)){const m=[...a.slice(i+1),...a.slice(0,i+1)].find(x=>x.textContent.toLowerCase().startsWith(e.key.toLowerCase()));m?.focus()}};
+ host.append(back,card);b.setAttribute('aria-expanded','true');place();addEventListener('scroll',moved,true);addEventListener('resize',place);
+ const on=card.querySelector('[aria-selected=true]')||card.firstChild;card.scrollTop=on.offsetTop-card.clientHeight/2+22;on.focus({preventScroll:true})}
 const opts=C.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 for(const p of['a','e']){$(p+'-cat').innerHTML=opts;$(p+'-date').innerHTML=`<label>Month<select id="${p}-m"><option value="">None</option>${M.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></label><label>Day<input id="${p}-d" type="number" inputmode="numeric" min="1" max="31"></label><label>Year<input id="${p}-y" type="number" inputmode="numeric" min="1900" max="2200" placeholder="Optional"></label>`;
- $(p+'-cat').onchange=()=>showDate(p)}
-const showDate=p=>$(p+'-date').hidden=$(p+'-cat').value!=='dates';
+ $(p+'-cat').onchange=()=>showDate(p);dropdown($(p+'-cat'));dropdown($(p+'-m'))}
+const showDate=p=>$(p+'-date').hidden=!dated($(p+'-cat').value);
 function read(p){const text=$(p+'-text').value.trim(),cat=$(p+'-cat').value;if(!text){toast('Write something first.');return null}
  const r={text,cat,m:null,d:null,y:null};
- if(cat==='dates'){r.m=int($(p+'-m').value||NaN,1,12);r.d=int($(p+'-d').value||NaN,1,31);r.y=int($(p+'-y').value||NaN,1900,2200);
+ if(dated(cat)){r.m=int($(p+'-m').value||NaN,1,12);r.d=int($(p+'-d').value||NaN,1,31);r.y=int($(p+'-y').value||NaN,1900,2200);
   if(!r.m!==!r.d){toast('Add both a month and a day, or leave both empty.');return null}
   if(r.m&&r.d>new Date(2024,r.m,0).getDate()){toast(M[r.m-1]+" doesn't have that many days.");return null}}
  return r}
@@ -142,7 +177,7 @@ function draw(){
  $('tabs').innerHTML=N.length?[['all','All'],...C.filter(c=>N.some(n=>n.cat===c[0]))].map(c=>`<button data-tab="${c[0]}" aria-pressed="${c[0]===tab}">${c[1]}</button>`).join(''):'';
  const hit=N.filter(n=>(tab==='all'||n.cat===tab)&&(!q||(n.text+' '+when(n)).toLowerCase().includes(q)));
  $('list').innerHTML=C.map(c=>{const r=hit.filter(n=>n.cat===c[0]).sort((a,b)=>a.done-b.done||b.at-a.at);
-  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
+  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'||(n.cat==='history'&&n.m)?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
  panels()}
 let pasting=false;
 function panels(){const e=!db.notes.length;$('review').hidden=!review.length;$('paste').hidden=!!review.length||!(pasting||e);$('p-x').hidden=e;$('browse').hidden=!!review.length||e}
@@ -159,10 +194,10 @@ function guess(t){const s=t.toLowerCase(),has=r=>r.test(s);
 function findDate(t){const m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?/i),r=m||t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?/i);if(!r)return{};
  const mo=M.findIndex(x=>x.toLowerCase().startsWith((m?r[1]:r[2]).toLowerCase()))+1,d=+(m?r[2]:r[1]);return d>0&&d<=new Date(2024,mo,0).getDate()?{m:mo,d,y:int(r[3]||NaN,1900,2200)}:{}}
 // A line such as "Gifts:" sets the category for the lines under it, until a blank line.
-const heads=[[/^dislikes?$|^hates$/,'dislikes'],[/^likes?$|^loves$|^favou?rites?$/,'likes'],[/^gifts?( ideas)?$|^presents?$|^wish ?list$/,'gifts'],[/^date ideas?$|^things to do$|^places to go$/,'plans'],[/^(important )?dates$|^birthdays$/,'dates'],[/^sizes?$/,'sizes'],[/^food( (and|&) drinks?)?$|^restaurants$/,'food'],[/^family( (and|&) friends)?$|^friends$/,'people']];
+const heads=[[/^dislikes?$|^hates$/,'dislikes'],[/^likes?$|^loves$|^favou?rites?$/,'likes'],[/^gifts?( ideas)?$|^presents?$|^wish ?list$/,'gifts'],[/^date ideas?$|^things to do$|^places to go$/,'plans'],[/^(important )?dates$|^birthdays$/,'dates'],[/^(our )?history$/,'history'],[/^sizes?$/,'sizes'],[/^food( (and|&) drinks?)?$|^restaurants$/,'food'],[/^family( (and|&) friends)?$|^friends$/,'people']];
 function sortText(t){let h=null;const out=[];for(const l of t.split(/\r?\n/)){const s=l.replace(/^\s*(?:[-*•◦▪–]|\d+[.)]|\[[ x]?\])\s+/i,'').trim();if(!s){h=null;continue}
  const k=s.toLowerCase().replace(/^#+\s*/,'').replace(/:$/,'').trim(),f=heads.find(x=>x[0].test(k));if(f){h=f[1];continue}
- const cat=h||guess(s);out.push({text:s,cat,...(cat==='dates'?findDate(s):{})})}return out}
+ const cat=h||guess(s);out.push({text:s,cat,...(dated(cat)?findDate(s):{})})}return out}
 function take(t){t=t.replace(/^\uFEFF/,'').trim();if(!t){toast('Nothing to bring in yet.');return}
  let o=null;try{o=JSON.parse(t)}catch{if(/^\{\s*"/.test(t)){toast('That backup is incomplete or damaged. Nothing was changed.');return}}
  if(o&&typeof o==='object'){if(!Array.isArray(o.notes)){toast("That isn't a backup from this app. Nothing was changed.");return}
@@ -170,10 +205,10 @@ function take(t){t=t.replace(/^\uFEFF/,'').trim();if(!t){toast('Nothing to bring
   if(change(x=>{const by=new Map(x.notes.map(n=>[n.id,n]));for(const n of inb.notes){const c=by.get(n.id);if(!c)add++;else if(n.at>c.at)up++;else continue;by.set(n.id,n)}x.notes=[...by.values()];if(x.title==='Sif')x.title=inb.title},locked)){$('p-text').value='';pasting=false;panels();toast(`Import finished: ${add} added, ${up} updated.`)}return}
  const r=sortText(t);if(!r.length){toast('Only headings found, no notes.');return}review=r;drawReview();panels();keep();$('review').scrollIntoView()}
 const rlabel=()=>$('r-go').textContent=`Save ${review.length} ${review.length===1?'note':'notes'}`;
-function drawReview(){$('rows').innerHTML=review.map((r,i)=>`<div class="rev"><textarea data-i="${i}" rows="${Math.min(4,Math.ceil(r.text.length/48)||1)}" aria-label="Note ${i+1}">${esc(r.text)}</textarea><select data-i="${i}" aria-label="Category for note ${i+1}">${opts.replace(`"${r.cat}"`,`"${r.cat}" selected`)}</select><button data-i="${i}" aria-label="Leave out note ${i+1}">×</button></div>`).join('');rlabel()}
-$('rows').oninput=e=>{const r=review[e.target.dataset.i];if(!r)return;if(e.target.tagName==='SELECT'){r.cat=e.target.value;if(r.cat==='dates'&&!r.m)Object.assign(r,findDate(r.text))}else r.text=e.target.value;keep()};
-$('rows').onclick=e=>{const b=e.target.closest('button');if(b){review.splice(b.dataset.i,1);drawReview();panels();keep()}};
-$('r-go').onclick=()=>{const a=review.map(r=>cleanNote({...r,...(r.cat==='dates'?{}:{m:null,d:null,y:null}),id:uid()})).filter(Boolean);if(change(x=>x.notes.push(...a))){review=[];pasting=false;$('p-text').value='';panels();keep();toast(`${a.length} ${a.length===1?'note':'notes'} saved.`)}};
+function drawReview(){$('rows').innerHTML=review.map((r,i)=>`<div class="rev"><textarea data-i="${i}" rows="${Math.min(4,Math.ceil(r.text.length/48)||1)}" aria-label="Note ${i+1}">${esc(r.text)}</textarea><select data-i="${i}" aria-label="Category for note ${i+1}">${opts.replace(`"${r.cat}"`,`"${r.cat}" selected`)}</select><button data-rm="${i}" aria-label="Leave out note ${i+1}">×</button></div>`).join('');$('rows').querySelectorAll('select').forEach(dropdown);rlabel()}
+$('rows').oninput=e=>{const r=review[e.target.dataset.i];if(!r)return;if(e.target.tagName==='SELECT'){r.cat=e.target.value;if(dated(r.cat)&&!r.m)Object.assign(r,findDate(r.text))}else r.text=e.target.value;keep()};
+$('rows').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){review.splice(b.dataset.rm,1);drawReview();panels();keep()}};
+$('r-go').onclick=()=>{const a=review.map(r=>cleanNote({...r,...(dated(r.cat)?{}:{m:null,d:null,y:null}),id:uid()})).filter(Boolean);if(change(x=>x.notes.push(...a))){review=[];pasting=false;$('p-text').value='';panels();keep();toast(`${a.length} ${a.length===1?'note':'notes'} saved.`)}};
 $('r-x').onclick=()=>{review=[];pasting=true;panels();keep()};
 $('p-go').onclick=()=>take($('p-text').value);
 $('p-file').onclick=()=>$('file').click();
