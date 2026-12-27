@@ -60,6 +60,8 @@ form{display:grid;gap:10px;margin:0}
 .tabs button{padding:6px 14px}
 .tabs button[aria-pressed=true]{background:var(--pink);color:var(--onpink)}
 section.cat{margin-bottom:26px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.hd h2{margin:0}
+.hd button{background:none;color:var(--link);padding:8px 16px}
 ul{list-style:none;margin:0;padding:0;background:var(--sheet);border-radius:14px;overflow:hidden}
 li>.r{display:flex;align-items:center}
 .sub{background:none;border-radius:0;margin:0 16px 12px;border-left:2px solid var(--pink)}
@@ -116,7 +118,7 @@ dialog::backdrop{background:#2b0812aa}
 <div class="row" style="margin-top:12px"><button class="go" id="r-go"></button><button class="txt" id="r-x">Go back</button></div></div>
 <div id="browse"><input id="q" type="search" placeholder="Search notes" aria-label="Search notes"><div class="tabs" id="tabs"></div><div id="list"></div></div>
 </div></main></div>
-<dialog id="ed" aria-label="Edit note"><form id="e-form"><h2>Edit note</h2><textarea id="e-text" rows="5" aria-label="Note"></textarea><label>Category<select id="e-cat"></select></label><div id="e-date" class="dates"></div>
+<dialog id="ed" aria-label="Edit note"><form id="e-form"><h2 id="e-h">Edit note</h2><textarea id="e-text" rows="5" aria-label="Note"></textarea><label>Category<select id="e-cat"></select></label><div id="e-date" class="dates"></div>
 <div><h3>Notes under this</h3><div id="e-subs"></div><button type="button" id="e-add">Add one</button></div>
 <label id="e-mv">Move under<select id="e-move"></select></label>
 <div class="row"><button class="go">Save</button><button type="button" id="e-x">Cancel</button><button type="button" class="txt" id="e-del">Delete</button></div></form></dialog>
@@ -196,7 +198,7 @@ function draw(){
  $('tabs').innerHTML=N.length?[['all','All'],...C.filter(c=>N.some(n=>n.cat===c[0]))].map(c=>`<button data-tab="${c[0]}" aria-pressed="${c[0]===tab}">${c[1]}</button>`).join(''):'';
  const hit=N.filter(n=>(tab==='all'||n.cat===tab)&&(!q||[n.text,when(n),...n.subs.map(x=>x.text)].join(' ').toLowerCase().includes(q)));
  $('list').innerHTML=C.map(c=>{const r=hit.filter(n=>n.cat===c[0]).sort((a,b)=>a.done-b.done||b.at-a.at);
-  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><div class="r"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'||(n.cat==='history'&&n.m)?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}<button class="plus" data-plus="${n.id}" aria-label="Add a note under ${esc(n.text)}">+</button></div>${subList(n,q)}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
+  return r.length?`<section class="cat"><div class="hd"><h2>${c[1]}</h2><button data-new="${c[0]}" aria-label="Add to ${c[1]}">Add</button></div><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><div class="r"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'||(n.cat==='history'&&n.m)?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}<button class="plus" data-plus="${n.id}" aria-label="Add a note under ${esc(n.text)}">+</button></div>${subList(n,q)}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
  panels()}
 let pasting=false;
 // Long lists fold to three until opened. A search shows them all.
@@ -250,10 +252,13 @@ $('e-subs').oninput=e=>{subs[e.target.dataset.s].text=e.target.value;keep()};
 $('e-subs').onclick=e=>{const b=e.target.closest('[data-srm]');if(b){subs.splice(b.dataset.srm,1);drawSubs();keep()}};
 // Only undated notes can move, because a note underneath has nowhere to keep a date.
 function fillMove(){const cat=$('e-cat').value,a=db.notes.filter(n=>n.cat===cat&&n.id!==editing);
- $('e-move').innerHTML='<option value="">Keep as its own note</option>'+a.map(n=>`<option value="${n.id}">${esc(n.text.length>60?n.text.slice(0,60)+'…':n.text)}</option>`).join('');$('e-move').value='';$('e-mv').hidden=!a.length||dated(cat)}
+ $('e-move').innerHTML='<option value="">Keep as its own note</option>'+a.map(n=>`<option value="${n.id}">${esc(n.text.length>60?n.text.slice(0,60)+'…':n.text)}</option>`).join('');$('e-move').value='';$('e-mv').hidden=adding||!a.length||dated(cat)}
 dropdown($('e-move'));$('e-cat').addEventListener('change',fillMove);
-function openEdit(id){const n=db.notes.find(x=>x.id===id);if(!n)return;editing=id;for(const k of['text','cat','m','d','y'])$('e-'+k).value=n[k]??'';showDate('e');subs=n.subs.map(x=>({...x}));drawSubs();fillMove();$('ed').showModal();$('ed').scrollTop=0}
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more){const m=b.dataset.more;opened.has(m)?opened.delete(m):opened.add(m);draw()}else if(b.dataset.plus){openEdit(b.dataset.plus);addSub()}
+let adding=false;
+function mode(isNew){adding=isNew;$('e-h').textContent=isNew?'Add a note':'Edit note';$('ed').setAttribute('aria-label',$('e-h').textContent);$('e-del').hidden=isNew}
+function openNew(cat){mode(true);editing=uid();for(const k of['text','m','d','y'])$('e-'+k).value='';$('e-cat').value=cat;showDate('e');subs=[];drawSubs();fillMove();$('ed').showModal();$('ed').scrollTop=0;$('e-text').focus()}
+function openEdit(id){const n=db.notes.find(x=>x.id===id);if(!n)return;mode(false);editing=id;for(const k of['text','cat','m','d','y'])$('e-'+k).value=n[k]??'';showDate('e');subs=n.subs.map(x=>({...x}));drawSubs();fillMove();$('ed').showModal();$('ed').scrollTop=0}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new)openNew(b.dataset.new);else if(b.dataset.more){const m=b.dataset.more;opened.has(m)?opened.delete(m):opened.add(m);draw()}else if(b.dataset.plus){openEdit(b.dataset.plus);addSub()}
  else if(b.dataset.tick)change(x=>{const n=x.notes.find(n=>n.id===b.dataset.tick);if(n){n.done=!n.done;n.at=Date.now()}});else openEdit(b.dataset.id)};
 $('e-form').onsubmit=e=>{e.preventDefault();const r=read('e');if(!r)return;r.subs=cleanSubs(subs);
  const to=$('e-mv').hidden?'':$('e-move').value;
@@ -279,10 +284,10 @@ addEventListener('storage',e=>{if(e.key===KEY||e.key===null){locked=false;bad(''
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 // Keeps unsaved typing when the page itself is updated.
 const F=['a-text','a-cat','a-m','a-d','a-y','p-text','e-text','e-cat','e-m','e-d','e-y'],hot=window.claude?.hot;
-const draft=()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing,subs}),keep=()=>{try{hot?.snapshot?.(draft)}catch{}};
+const draft=()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing,adding,subs}),keep=()=>{try{hot?.snapshot?.(draft)}catch{}};
 addEventListener('input',keep);
 load();draw();showDate('a');
-const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];if(s.editing&&editing){subs=cleanSubs(s.subs);drawSubs();fillMove()}showDate('a');showDate('e');if(review.length)drawReview();panels()};
+const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)s.adding?openNew('other'):openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];if(s.editing&&editing){subs=cleanSubs(s.subs);drawSubs();fillMove()}showDate('a');showDate('e');if(review.length)drawReview();panels()};
 let left=null;try{left=JSON.parse(sessionStorage.getItem('sif-draft'));sessionStorage.removeItem('sif-draft')}catch{}
 if(hot?.ready)hot.ready(start);else start(left||hot?.data);
 dl={async save({filename,data}){const f=new File([data],filename,{type:'application/json'});
