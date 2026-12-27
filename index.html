@@ -61,11 +61,20 @@ form{display:grid;gap:10px;margin:0}
 .tabs button[aria-pressed=true]{background:var(--pink);color:var(--onpink)}
 section.cat{margin-bottom:26px}
 ul{list-style:none;margin:0;padding:0;background:var(--sheet);border-radius:14px;overflow:hidden}
-li{display:flex;align-items:center}
+li>.r{display:flex;align-items:center}
+.sub{background:none;border-radius:0;margin:0 16px 12px;border-left:2px solid var(--pink)}
+.sub li+li{border:0}
+.sub button{display:block;width:100%;min-height:36px;text-align:left;background:none;font-weight:400;padding:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0}
+.sub .more{color:var(--link);font-weight:600}
+li .plus{flex:none;width:44px;padding:0;margin-right:4px;background:none;color:var(--link);font-size:24px;font-weight:400;line-height:1}
+.subrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;margin-bottom:8px}
+.subrow textarea{field-sizing:content;min-height:44px}
+.subrow button{padding:0;background:none;font-size:22px}
 li+li{border-top:1px solid var(--line)}
 li .note{flex:1;text-align:left;background:none;font-weight:400;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0}
 li .tick{flex:none;font-size:14px;margin-right:8px;background:none;color:var(--link);padding:8px}
 li.done .note>span{text-decoration:line-through;color:var(--soft)}
+h3{font-size:15px;font-weight:600;margin:4px 0 6px}
 .panel{background:var(--sheet);border-radius:16px;padding:22px;margin-bottom:28px}
 .panel p{margin:0 0 14px;max-width:62ch}
 .panel textarea,.panel .dd,dialog textarea,dialog input,dialog .dd{background:var(--bg)}
@@ -74,6 +83,7 @@ li.done .note>span{text-decoration:line-through;color:var(--soft)}
 @media(max-width:560px){.rev{grid-template-columns:minmax(0,1fr) 44px}.rev textarea{grid-column:1/-1}}
 .warn{font-weight:600}
 dialog{border:0;border-radius:18px;background:var(--sheet);color:var(--ink);width:min(480px,calc(100vw - 32px));padding:22px}
+#ed #e-add{background:var(--bg)}
 dialog::backdrop{background:#2b0812aa}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:9}
 #toast button{background:none;text-decoration:underline;padding:4px}
@@ -107,6 +117,8 @@ dialog::backdrop{background:#2b0812aa}
 <div id="browse"><input id="q" type="search" placeholder="Search notes" aria-label="Search notes"><div class="tabs" id="tabs"></div><div id="list"></div></div>
 </div></main></div>
 <dialog id="ed" aria-label="Edit note"><form id="e-form"><h2>Edit note</h2><textarea id="e-text" rows="5" aria-label="Note"></textarea><label>Category<select id="e-cat"></select></label><div id="e-date" class="dates"></div>
+<div><h3>Notes under this</h3><div id="e-subs"></div><button type="button" id="e-add">Add one</button></div>
+<label id="e-mv">Move under<select id="e-move"></select></label>
 <div class="row"><button class="go">Save</button><button type="button" id="e-x">Cancel</button><button type="button" class="txt" id="e-del">Delete</button></div></form></dialog>
 <dialog id="nm" aria-label="Change title"><form id="n-form"><label>Title<input id="n-text" maxlength="60"></label><div class="row"><button class="go">Save</button><button type="button" id="n-x">Cancel</button></div></form></dialog>
 <dialog id="er" aria-label="Erase everything"><h2>Erase every note?</h2><p>This removes them from this browser. Only an exported backup can bring them back.</p><div class="row"><button class="go" id="er-go">Erase everything</button><button id="er-x">Cancel</button></div></dialog>
@@ -120,7 +132,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const int=(v,a,b)=>{v=Number(v);return Number.isInteger(v)&&v>=a&&v<=b?v:null};
 const dated=c=>c==='dates'||c==='history';
 const blank=()=>({v:1,title:'Sif',exported:0,changed:0,notes:[]});
-const cleanNote=n=>n&&typeof n.text==='string'&&n.text.trim()?{id:/^[a-z0-9]{6,40}$/.test(n.id)?n.id:uid(),cat:C.some(c=>c[0]===n.cat)?n.cat:'other',text:n.text.trim(),m:int(n.m,1,12),d:int(n.d,1,31),y:int(n.y,1900,2200),done:!!n.done,at:Number(n.at)||Date.now()}:null;
+const cleanSubs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:/^[a-z0-9]{6,40}$/.test(x.id)?x.id:uid(),text:x.text.trim()})):[];
+const cleanNote=n=>n&&typeof n.text==='string'&&n.text.trim()?{id:/^[a-z0-9]{6,40}$/.test(n.id)?n.id:uid(),cat:C.some(c=>c[0]===n.cat)?n.cat:'other',text:n.text.trim(),m:int(n.m,1,12),d:int(n.d,1,31),y:int(n.y,1900,2200),done:!!n.done,subs:cleanSubs(n.subs),at:Number(n.at)||Date.now()}:null;
 const clean=o=>({v:1,title:typeof o.title==='string'&&o.title.trim()&&o.title!=='Little things'?o.title.slice(0,60):'Sif',exported:Number(o.exported)||0,changed:Number(o.changed)||0,notes:o.notes.map(cleanNote).filter(Boolean)});
 let db=blank(),tab='all',editing=null,review=[],locked=false,timer,dl=null;
 const bad=t=>{$('bad').textContent=t;$('bad').hidden=!t};
@@ -181,11 +194,15 @@ function draw(){
  $('soonlist').innerHTML=s.map(({n,days,yr})=>`<div><b>${days||'Today'}${days?`<small>${days===1?'day':'days'}</small>`:''}</b><span>${esc(n.text)}<small>${M[n.m-1]} ${n.d}${n.y&&yr>n.y?`, ${yr-n.y} ${yr-n.y===1?'year':'years'}`:''}</small></span></div>`).join('');
  if(tab!=='all'&&!N.some(n=>n.cat===tab))tab='all';
  $('tabs').innerHTML=N.length?[['all','All'],...C.filter(c=>N.some(n=>n.cat===c[0]))].map(c=>`<button data-tab="${c[0]}" aria-pressed="${c[0]===tab}">${c[1]}</button>`).join(''):'';
- const hit=N.filter(n=>(tab==='all'||n.cat===tab)&&(!q||(n.text+' '+when(n)).toLowerCase().includes(q)));
+ const hit=N.filter(n=>(tab==='all'||n.cat===tab)&&(!q||[n.text,when(n),...n.subs.map(x=>x.text)].join(' ').toLowerCase().includes(q)));
  $('list').innerHTML=C.map(c=>{const r=hit.filter(n=>n.cat===c[0]).sort((a,b)=>a.done-b.done||b.at-a.at);
-  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'||(n.cat==='history'&&n.m)?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
+  return r.length?`<section class="cat"><h2>${c[1]}</h2><ul>${r.map(n=>`<li class="${n.done&&c[2]?'done':''}"><div class="r"><button class="note" data-id="${n.id}"><span>${esc(n.text)}</span>${n.cat==='dates'||(n.cat==='history'&&n.m)?`<small>${when(n)||'No date yet'}</small>`:''}</button>${c[2]?`<button class="tick" data-tick="${n.id}" aria-pressed="${n.done}">${n.done?'Undo':c[2]}</button>`:''}<button class="plus" data-plus="${n.id}" aria-label="Add a note under ${esc(n.text)}">+</button></div>${subList(n,q)}</li>`).join('')}</ul></section>`:''}).join('')||(N.length?'<p>No notes match that search.</p>':'');
  panels()}
 let pasting=false;
+// Long lists fold to three until opened. A search shows them all.
+const opened=new Set();
+function subList(n,q){if(!n.subs.length)return'';const all=q||n.subs.length<5||opened.has(n.id);
+ return`<ul class="sub">${(all?n.subs:n.subs.slice(0,3)).map(x=>`<li><button data-id="${n.id}">${esc(x.text)}</button></li>`).join('')}${n.subs.length>4&&!q?`<li><button class="more" data-more="${n.id}">${all?'Show fewer':`Show all ${n.subs.length}`}</button></li>`:''}</ul>`}
 function panels(){const e=!db.notes.length;$('review').hidden=!review.length;$('paste').hidden=!!review.length||!(pasting||e);$('p-x').hidden=e;$('browse').hidden=!!review.length||e}
 function guess(t){const s=t.toLowerCase(),has=r=>r.test(s);
  if(has(/birthday|anniversary|\bbday\b/))return'dates';
@@ -221,12 +238,28 @@ $('p-file').onclick=()=>$('file').click();
 $('p-x').onclick=()=>{pasting=false;panels()};
 $('imp').onclick=()=>{review=[];pasting=true;panels();$('paste').scrollIntoView({block:'center'});$('p-text').focus({preventScroll:true})};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{take(await f.text())}catch{toast("That file couldn't be read.")}};
-$('add').onsubmit=e=>{e.preventDefault();const r=read('a');if(r&&change(x=>x.notes.push({id:uid(),done:false,at:Date.now(),...r}))){for(const i of['text','m','d','y'])$('a-'+i).value='';keep();toast('Saved.')}};
+$('add').onsubmit=e=>{e.preventDefault();const r=read('a');if(r&&change(x=>x.notes.push({id:uid(),done:false,subs:[],at:Date.now(),...r}))){for(const i of['text','m','d','y'])$('a-'+i).value='';keep();toast('Saved.')}};
 $('q').oninput=draw;
 $('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){tab=t;if(t!=='all'){$('a-cat').value=t;showDate('a')}draw();$('tabs').querySelector(`[data-tab="${t}"]`).focus()}};
-function openEdit(id){const n=db.notes.find(x=>x.id===id);if(!n)return;editing=id;for(const k of['text','cat','m','d','y'])$('e-'+k).value=n[k]??'';showDate('e');$('ed').showModal()}
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tick)change(x=>{const n=x.notes.find(n=>n.id===b.dataset.tick);if(n){n.done=!n.done;n.at=Date.now()}});else openEdit(b.dataset.id)};
-$('e-form').onsubmit=e=>{e.preventDefault();const r=read('e');if(r&&change(x=>{const n=x.notes.find(n=>n.id===editing);if(n)Object.assign(n,r,{at:Date.now()});else x.notes.push({id:editing,done:false,at:Date.now(),...r})})){$('ed').close();toast('Saved.')}};
+let subs=[];
+const drawSubs=()=>{$('e-subs').innerHTML=subs.map((x,i)=>`<div class="subrow"><textarea rows="1" data-s="${i}" aria-label="Note ${i+1} under this">${esc(x.text)}</textarea><button type="button" data-srm="${i}" aria-label="Remove note ${i+1}">×</button></div>`).join('')};
+function addSub(){subs.push({id:uid(),text:''});drawSubs();const t=$('e-subs').lastElementChild.firstChild;t.focus();t.scrollIntoView({block:'center'})}
+$('e-add').onclick=()=>{addSub();keep()};
+$('e-subs').oninput=e=>{subs[e.target.dataset.s].text=e.target.value;keep()};
+$('e-subs').onclick=e=>{const b=e.target.closest('[data-srm]');if(b){subs.splice(b.dataset.srm,1);drawSubs();keep()}};
+// Only undated notes can move, because a note underneath has nowhere to keep a date.
+function fillMove(){const cat=$('e-cat').value,a=db.notes.filter(n=>n.cat===cat&&n.id!==editing);
+ $('e-move').innerHTML='<option value="">Keep as its own note</option>'+a.map(n=>`<option value="${n.id}">${esc(n.text.length>60?n.text.slice(0,60)+'…':n.text)}</option>`).join('');$('e-move').value='';$('e-mv').hidden=!a.length||dated(cat)}
+dropdown($('e-move'));$('e-cat').addEventListener('change',fillMove);
+function openEdit(id){const n=db.notes.find(x=>x.id===id);if(!n)return;editing=id;for(const k of['text','cat','m','d','y'])$('e-'+k).value=n[k]??'';showDate('e');subs=n.subs.map(x=>({...x}));drawSubs();fillMove();$('ed').showModal();$('ed').scrollTop=0}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more){const m=b.dataset.more;opened.has(m)?opened.delete(m):opened.add(m);draw()}else if(b.dataset.plus){openEdit(b.dataset.plus);addSub()}
+ else if(b.dataset.tick)change(x=>{const n=x.notes.find(n=>n.id===b.dataset.tick);if(n){n.done=!n.done;n.at=Date.now()}});else openEdit(b.dataset.id)};
+$('e-form').onsubmit=e=>{e.preventDefault();const r=read('e');if(!r)return;r.subs=cleanSubs(subs);
+ const to=$('e-mv').hidden?'':$('e-move').value;
+ if(to){const was=db.notes.find(n=>n.id===editing),me={id:editing,text:r.text},ids=[me.id,...r.subs.map(x=>x.id)];
+  if(change(x=>{const p=x.notes.find(n=>n.id===to);if(!p)return;p.subs.push(me,...r.subs);p.at=Date.now();x.notes=x.notes.filter(n=>n.id!==me.id)})){$('ed').close();
+   toast('Moved.',()=>change(x=>{const p=x.notes.find(n=>n.id===to);if(p){p.subs=p.subs.filter(k=>!ids.includes(k.id));p.at=Date.now()}if(was&&!x.notes.some(n=>n.id===was.id))x.notes.push(was)}))}return}
+ if(change(x=>{const n=x.notes.find(n=>n.id===editing);if(n)Object.assign(n,r,{at:Date.now()});else x.notes.push({id:editing,done:false,at:Date.now(),...r})})){$('ed').close();toast('Saved.')}};
 $('e-del').onclick=()=>{const n=db.notes.find(x=>x.id===editing);if(n&&change(x=>x.notes=x.notes.filter(k=>k.id!==n.id)))toast('Note deleted.',()=>change(x=>{if(!x.notes.some(k=>k.id===n.id))x.notes.push(n)}));$('ed').close()};
 $('ed').onclose=()=>{editing=null;keep()};
 $('name').onclick=()=>{$('n-text').value=db.title;$('nm').showModal()};
@@ -245,10 +278,10 @@ addEventListener('storage',e=>{if(e.key===KEY||e.key===null){locked=false;bad(''
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 // Keeps unsaved typing when the page itself is updated.
 const F=['a-text','a-cat','a-m','a-d','a-y','p-text','e-text','e-cat','e-m','e-d','e-y'],hot=window.claude?.hot;
-const draft=()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing}),keep=()=>{try{hot?.snapshot?.(draft)}catch{}};
+const draft=()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing,subs}),keep=()=>{try{hot?.snapshot?.(draft)}catch{}};
 addEventListener('input',keep);
 load();draw();showDate('a');
-const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];showDate('a');showDate('e');if(review.length)drawReview();panels()};
+const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];if(s.editing&&editing){subs=cleanSubs(s.subs);drawSubs();fillMove()}showDate('a');showDate('e');if(review.length)drawReview();panels()};
 let left=null;try{left=JSON.parse(sessionStorage.getItem('sif-draft'));sessionStorage.removeItem('sif-draft')}catch{}
 if(hot?.ready)hot.ready(start);else start(left||hot?.data);
 dl={async save({filename,data}){const f=new File([data],filename,{type:'application/json'});
