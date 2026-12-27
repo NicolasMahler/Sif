@@ -125,7 +125,7 @@ dialog::backdrop{background:#2b0812aa}
 <div id="toast" role="status" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),KEY='sif-v1';
-const C=[['likes','Likes'],['dislikes','Dislikes'],['food','Food and drink'],['gifts','Gift ideas','Given'],['plans','Date ideas','Done'],['dates','Important dates'],['history','History'],['sizes','Sizes'],['people','Family and friends'],['said','Said or mentioned'],['other','Everything else']];
+const C=[['likes','Likes'],['dislikes','Dislikes'],['food','Food and drink'],['gifts','Gift ideas','Given'],['plans','Date ideas','Done'],['ask','To ask or say','Done'],['dates','Important dates'],['history','History'],['sizes','Sizes'],['people','Family and friends'],['said','Said or mentioned'],['other','Everything else']];
 const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -206,6 +206,7 @@ function subList(n,q){if(!n.subs.length)return'';const all=q||n.subs.length<5||o
 function panels(){const e=!db.notes.length;$('review').hidden=!review.length;$('paste').hidden=!!review.length||!(pasting||e);$('p-x').hidden=e;$('browse').hidden=!!review.length||e}
 function guess(t){const s=t.toLowerCase(),has=r=>r.test(s);
  if(has(/birthday|anniversary|\bbday\b/))return'dates';
+ if(has(/^(ask|tell) (her|him|them)\b/))return'ask';
  if(has(/\b(size|sizes|ring size|shoe|shoes|bra|waist|inseam)\b.*\b(\d+|xs|s|m|l|xl|small|medium|large)\b/))return'sizes';
  if(has(/\bgifts?\b|\bpresents?\b|wish ?list|\bwants? (a|an|the|new)\b/))return'gifts';
  if(has(/allerg|dislike|\bhates?\b|can't stand|doesn.?t like|don.?t like|not a fan|pet peeve/))return'dislikes';
@@ -217,7 +218,7 @@ function guess(t){const s=t.toLowerCase(),has=r=>r.test(s);
 function findDate(t){const m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?/i),r=m||t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?/i);if(!r)return{};
  const mo=M.findIndex(x=>x.toLowerCase().startsWith((m?r[1]:r[2]).toLowerCase()))+1,d=+(m?r[2]:r[1]);return d>0&&d<=new Date(2024,mo,0).getDate()?{m:mo,d,y:int(r[3]||NaN,1900,2200)}:{}}
 // A line such as "Gifts:" sets the category for the lines under it, until a blank line.
-const heads=[[/^dislikes?$|^hates$/,'dislikes'],[/^likes?$|^loves$|^favou?rites?$/,'likes'],[/^gifts?( ideas)?$|^presents?$|^wish ?list$/,'gifts'],[/^date ideas?$|^things to do$|^places to go$/,'plans'],[/^(important )?dates$|^birthdays$/,'dates'],[/^(our )?history$/,'history'],[/^sizes?$/,'sizes'],[/^food( (and|&) drinks?)?$|^restaurants$/,'food'],[/^family( (and|&) friends)?$|^friends$/,'people']];
+const heads=[[/^dislikes?$|^hates$/,'dislikes'],[/^likes?$|^loves$|^favou?rites?$/,'likes'],[/^gifts?( ideas)?$|^presents?$|^wish ?list$/,'gifts'],[/^date ideas?$|^things to do$|^places to go$/,'plans'],[/^(important )?dates$|^birthdays$/,'dates'],[/^(our )?history$/,'history'],[/^(things )?to (ask|say|ask or say)( (to )?(her|him|them))?$|^questions$/,'ask'],[/^sizes?$/,'sizes'],[/^food( (and|&) drinks?)?$|^restaurants$/,'food'],[/^family( (and|&) friends)?$|^friends$/,'people']];
 function sortText(t){let h=null;const out=[];for(const l of t.split(/\r?\n/)){const s=l.replace(/^\s*(?:[-*•◦▪–]|\d+[.)]|\[[ x]?\])\s+/i,'').trim();if(!s){h=null;continue}
  const k=s.toLowerCase().replace(/^#+\s*/,'').replace(/:$/,'').trim(),f=heads.find(x=>x[0].test(k));if(f){h=f[1];continue}
  const cat=h||guess(s);out.push({text:s,cat,...(dated(cat)?findDate(s):{})})}return out}

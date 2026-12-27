@@ -1,5 +1,5 @@
 // Serves the app from the phone first. Change VERSION whenever any file changes.
-const PREFIX = 'sif-', VERSION = PREFIX + '6';
+const PREFIX = 'sif-', VERSION = PREFIX + '7';
 const FILES = ['./', 'figtree.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))));
