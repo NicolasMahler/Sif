@@ -13,6 +13,11 @@
 [hidden]{display:none!important}
 /* iOS paints the status bar strip with the page background, so that is the header red; .page holds the real one. */
 html{background:var(--red)}
+#update{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--red);color:#fff;border-bottom:2px solid var(--pink);padding:calc(env(safe-area-inset-top) + 10px) max(5vw,16px) 6px;animation:drop .2s ease-out}
+#update button{background:var(--pink);color:var(--onpink)}
+#update:not([hidden])+header{padding-top:0} /* the banner already clears the notch */
+@keyframes drop{from{transform:translateY(-100%)}}
+@media(prefers-reduced-motion:reduce){#update{animation:none}}
 .page{background:var(--bg);flex:1}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--red);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 header{border-bottom:5px solid var(--pink);background:var(--red);color:#fff;overflow:hidden;padding-top:env(safe-area-inset-top)}
@@ -73,6 +78,7 @@ dialog::backdrop{background:#2b0812aa}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:9}
 #toast button{background:none;text-decoration:underline;padding:4px}
 </style></head><body>
+<div id="update" role="status" hidden><span>New version ready</span><button id="up-go">Reload</button></div>
 <header><div class="in"><div><h1 id="title">Sif</h1></div>
 <svg viewBox="0 0 280 150" aria-hidden="true"><defs><g id="tu"><path d="M0 0C4 40-2 80 0 130" stroke="#5fa052" stroke-width="7" fill="none"/><path d="M0 105C-34 88-38 50-34 34-14 50-2 72 0 105Z" fill="#7bbb62"/><path d="M0 112C28 96 36 66 32 50 14 64 2 84 0 112Z" fill="#4b8944"/><path d="M-27-42C-32-6-18 8 0 8S32-6 27-42L13-24 0-50-13-24Z" fill="var(--a)"/><path d="M0-50 13-24 27-42C32-6 18 8 0 8 12-8 12-30 0-50Z" fill="var(--b)"/></g></defs>
 <use href="#tu" x="42" y="72" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="238" y="80" style="--a:#ffb3c4;--b:#f58ba5"/><use href="#tu" x="106" y="54" style="--a:#ffd766;--b:#f5b93a"/><use href="#tu" x="174" y="62" style="--a:#fff1f3;--b:#ffd0da"/></svg></div></header>
@@ -239,14 +245,27 @@ addEventListener('storage',e=>{if(e.key===KEY||e.key===null){locked=false;bad(''
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 // Keeps unsaved typing when the page itself is updated.
 const F=['a-text','a-cat','a-m','a-d','a-y','p-text','e-text','e-cat','e-m','e-d','e-y'],hot=window.claude?.hot;
-const keep=()=>{try{hot?.snapshot?.(()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing}))}catch{}};
+const draft=()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),review,pasting,editing}),keep=()=>{try{hot?.snapshot?.(draft)}catch{}};
 addEventListener('input',keep);
 load();draw();showDate('a');
 const start=s=>{if(!s?.f)return;review=Array.isArray(s.review)?s.review:[];pasting=!!s.pasting;if(s.editing)openEdit(s.editing);for(const i of F)if(s.f[i]!=null)$(i).value=s.f[i];showDate('a');showDate('e');if(review.length)drawReview();panels()};
-if(hot?.ready)hot.ready(start);else start(hot?.data);
+let left=null;try{left=JSON.parse(sessionStorage.getItem('sif-draft'));sessionStorage.removeItem('sif-draft')}catch{}
+if(hot?.ready)hot.ready(start);else start(left||hot?.data);
 dl={async save({filename,data}){const f=new File([data],filename,{type:'application/json'});
  if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// A new version downloads in the background, then waits for Reload here (or a full close and reopen).
+async function watchForUpdates(){if(!('serviceWorker'in navigator))return;
+ const sw=navigator.serviceWorker;let had=!!sw.controller,going=false;
+ sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(going)return;going=true;
+  // Carry over anything typed but not saved.
+  try{sessionStorage.setItem('sif-draft',JSON.stringify(draft()))}catch{}location.reload()});
+ const reg=await sw.register('sw.js'),show=()=>{if(reg.waiting&&sw.controller)$('update').hidden=false};
+ show();
+ const follow=w=>w?.addEventListener('statechange',show);
+ follow(reg.installing);reg.addEventListener('updatefound',()=>follow(reg.installing));
+ $('up-go').onclick=()=>reg.waiting?reg.waiting.postMessage('SKIP_WAITING'):location.reload();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}
+watchForUpdates().catch(()=>{});
 try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch{}
 }</script></body></html>
